@@ -93,9 +93,55 @@ function bracketWikitextFallback(knockout) {
   return lines.join("\n");
 }
 
+/** True for `run_seeded_byes_knockout`'s fixed shape (2 QF, 2 SF, 1 final —
+ * see psi_abm/scripts/simulate_league.py): the only `hasBye` bracket this
+ * repo currently produces that still has a known, paddable tree shape. */
+function isSeededByesShape(knockout) {
+  return (
+    knockout.rounds.length === 3 &&
+    knockout.rounds[0].length === 2 &&
+    knockout.rounds[1].length === 2 &&
+    knockout.rounds[2].length === 1
+  );
+}
+
+const BYE_LABEL = "''(bye)''";
+function byeMatch(date, name) {
+  return { date, a: name, scoreA: 1, b: BYE_LABEL, scoreB: 0 };
+}
+
+/**
+ * Pads `run_seeded_byes_knockout`'s 2-QF/2-SF/1-final bracket into the
+ * clean 8-slot tree RoundN expects, by reconstructing the two byes
+ * (group winners a1/b1, read off who each semifinal's first team is) as
+ * explicit vs-bye matches in the quarterfinal round. RoundN assigns
+ * matches to tree slots in list order, so the bye matches must sit next
+ * to the *other* quarterfinal in the pairing each semifinal reflects:
+ * sf1 (a1 vs qf2-winner) sits next to qf2, sf2 (b1 vs qf1-winner) next to qf1.
+ */
+function seededByesRoundNBracket(division, knockout) {
+  const [qf1, qf2] = knockout.rounds[0];
+  const [sf1, sf2] = knockout.rounds[1];
+  const [final] = knockout.rounds[2];
+  const a1Name = sf1.a;
+  const b1Name = sf2.a;
+
+  const padded = {
+    rounds: [
+      [byeMatch(qf1.date, a1Name), qf2, qf1, byeMatch(qf2.date, b1Name)],
+      [sf1, sf2],
+      [final],
+    ],
+  };
+  return roundNBracket(division, padded);
+}
+
 function bracketWikitext(division, knockout) {
   if (knockout.rounds.length === 0) {
     return `Solo hay un grupo en esta categoría, así que su ganador es directamente el campeón — no hace falta fase eliminatoria.`;
+  }
+  if (knockout.hasBye && isSeededByesShape(knockout)) {
+    return seededByesRoundNBracket(division, knockout);
   }
   if (knockout.hasBye) {
     return bracketWikitextFallback(knockout);

@@ -69,7 +69,11 @@ const divisionSections = league.divisions.map((division) => {
   const groupBlocks = division.groups
     .map((group) => {
       const id = slug(division.category, group.name);
-      return `=== ${group.name} ===\n${widgetBlock("leaderboard-rankings", id, group.standings)}`;
+      const positionId = slug(division.category, group.name, "pos");
+      const positionBlock = group.positionSeries
+        ? `\n\n${widgetBlock("group-position-chart", positionId, group.positionSeries)}`
+        : "";
+      return `=== ${group.name} ===\n${widgetBlock("leaderboard-rankings", id, group.standings)}${positionBlock}`;
     })
     .join("\n\n");
 
@@ -119,7 +123,11 @@ const previewSections = league.divisions
     const groupBlocks = division.groups
       .map((group) => {
         const id = slug(division.category, group.name, "preview");
-        return `<h3>${group.name}</h3>\n${widgetBlock("leaderboard-rankings", id, group.standings)}`;
+        const positionId = slug(division.category, group.name, "pos-preview");
+        const positionBlock = group.positionSeries
+          ? `\n${widgetBlock("group-position-chart", positionId, group.positionSeries)}`
+          : "";
+        return `<h3>${group.name}</h3>\n${widgetBlock("leaderboard-rankings", id, group.standings)}${positionBlock}`;
       })
       .join("\n");
     const champion = division.knockout.champion;

@@ -70,6 +70,15 @@ preview.html             static smoke test: the *built* bundle next to real Boot
 
 See `src/adapters/*.ts` for the exact mapping and defaults for missing fields.
 
+### Custom components (not from Trophy's registry)
+
+Trophy's catalog doesn't have a multi-series "rank over time" chart, so this one is
+hand-built (same shadcn/recharts conventions, own file, not pulled via `shadcn add`):
+
+| data-component          | JSON shape |
+|--------------------------|------------|
+| `group-position-chart`  | `[{ name, history: [{ date, rank }, ...] }, ...]` — one line per pair, Y axis reversed (rank 1 at top), colored from the dataviz skill's validated categorical palette (`--chart-1`..`--chart-6` in `src/trophy-theme.css`), capped at 6 series (round-robin groups of 4 or 6) |
+
 ### Adding more Trophy components later
 
 Trophy ships more components than v1 uses (e.g. `leaderboard-card`, `streak-calendar`

@@ -8,11 +8,13 @@ import { StreakBadge } from "@/components/ui/streak-badge"
 import { StreakCard } from "@/components/ui/streak-card"
 import { MilestoneBadge } from "@/components/ui/milestone-badge"
 import { MilestoneGrid } from "@/components/ui/milestone-grid"
+import { GroupPositionChart } from "@/components/ui/group-position-chart"
 
 import { toPodiumRankings, toRankingItems } from "@/adapters/leaderboard"
 import { toPointsBadgeProps, toPointsChartData } from "@/adapters/points"
 import { toStreakBadgeProps, toStreakCardProps } from "@/adapters/streaks"
 import { toMilestoneBadge, toMilestoneGridItems } from "@/adapters/milestones"
+import { toGroupPositionSeries } from "@/adapters/group-position"
 
 /**
  * data-component values authors write in wikitext, mapped to a render
@@ -44,6 +46,10 @@ export const componentRegistry: Record<
   "milestone-grid": (data) =>
     React.createElement(MilestoneGrid, {
       milestones: toMilestoneGridItems(data),
+    }),
+  "group-position-chart": (data) =>
+    React.createElement(GroupPositionChart, {
+      series: toGroupPositionSeries(data),
     }),
 }
 

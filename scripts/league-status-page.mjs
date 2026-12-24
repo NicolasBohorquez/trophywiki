@@ -65,6 +65,29 @@ function championMilestoneId(division) {
   return slug("champion", division.category);
 }
 
+/** Short prose explaining the category's format, modeled after Wikipedia's
+ * World Cup articles' "Organización" sections: group count/size, scoring,
+ * how advancement to the knockout stage works, and the tiebreak rule. */
+function organizationText(division) {
+  const sizes = division.groups.map((g) => g.standings.length);
+  const nPairs = sizes.reduce((a, b) => a + b, 0);
+  const groupsDesc =
+    division.groups.length === 1
+      ? `un único grupo de ${sizes[0]} parejas`
+      : `${division.groups.length} grupos (${sizes.join(", ")} parejas respectivamente)`;
+  const advance =
+    division.groups.length > 1
+      ? "El ganador de cada grupo avanza a la fase eliminatoria, que define al campeón de la categoría."
+      : "El ganador del grupo es directamente el campeón de la categoría — con un solo grupo no hace falta fase eliminatoria.";
+
+  return (
+    `${division.name} reúne ${nPairs} parejas distribuidas en ${groupsDesc}. ` +
+    `Dentro de cada grupo se juega todos contra todos (''round robin''): cada partido ganado otorga 2 puntos ` +
+    `y cada empate 1 punto. ${advance} Las parejas empatadas en puntos comparten posición en la tabla ` +
+    `(como la función ''RANK()''); el orden de desempate visual usa la diferencia de juegos.`
+  );
+}
+
 /**
  * Merges every group's standings into one division-wide table. Groups can
  * differ in size (4 vs 6 pairs -> 3 vs 5 matches each), so raw win count
@@ -93,7 +116,7 @@ const divisionSections = league.divisions.map((division) => {
       const positionBlock = group.positionSeries
         ? `\n\n${widgetBlock("group-position-chart", positionId, group.positionSeries)}`
         : "";
-      return `=== ${group.name} ===\n${widgetBlock("leaderboard-rankings", id, group.standings)}${positionBlock}`;
+      return `==== ${group.name} ====\n${widgetBlock("leaderboard-rankings", id, group.standings)}${positionBlock}`;
     })
     .join("\n\n");
 
@@ -115,22 +138,19 @@ const divisionSections = league.divisions.map((division) => {
       })
     : "";
 
-  // Only worth a separate table when there's more than one group - with a
-  // single group it would just repeat that group's own table.
-  const overallBlock =
-    division.groups.length > 1
-      ? `=== Tabla general (todos los grupos) ===\n${widgetBlock(
-          "leaderboard-rankings",
-          slug(division.category, "overall"),
-          combinedStandings(division)
-        )}\n\n`
-      : "";
-
   return `== ${division.name} ==
 
-${overallBlock}${groupBlocks}
+=== Organización ===
+${organizationText(division)}
 
-==== Fase eliminatoria ====
+=== Ranking ===
+${widgetBlock("leaderboard-rankings", slug(division.category, "overall"), combinedStandings(division))}
+
+=== Fase de grupos ===
+
+${groupBlocks}
+
+=== Fase eliminatoria ===
 ${bracketWikitext(division, division.knockout)}
 
 ${champion ? `🏆 '''Campeón de ${division.name}:''' ${champion}\n\n${championMilestone}` : ""}`;
@@ -158,21 +178,20 @@ const previewSections = league.divisions
         const positionBlock = group.positionSeries
           ? `\n${widgetBlock("group-position-chart", positionId, group.positionSeries)}`
           : "";
-        return `<h3>${group.name}</h3>\n${widgetBlock("leaderboard-rankings", id, group.standings)}${positionBlock}`;
+        return `<h4>${group.name}</h4>\n${widgetBlock("leaderboard-rankings", id, group.standings)}${positionBlock}`;
       })
       .join("\n");
     const champion = division.knockout.champion;
-    const overallBlock =
-      division.groups.length > 1
-        ? `<h3>Tabla general (todos los grupos)</h3>\n${widgetBlock(
-            "leaderboard-rankings",
-            slug(division.category, "overall-preview"),
-            combinedStandings(division)
-          )}\n`
-        : "";
-    return `<h2>${division.name}</h2>\n${overallBlock}${groupBlocks}\n${
-      champion ? `<p>🏆 Campeón: <strong>${champion}</strong></p>` : ""
-    }`;
+
+    return `<h2>${division.name}</h2>
+<h3>Organización</h3>
+<p>${organizationText(division)}</p>
+<h3>Ranking</h3>
+${widgetBlock("leaderboard-rankings", slug(division.category, "overall-preview"), combinedStandings(division))}
+<h3>Fase de grupos</h3>
+${groupBlocks}
+<h3>Fase eliminatoria</h3>
+${champion ? `<p>🏆 Campeón: <strong>${champion}</strong></p>` : ""}`;
   })
   .join("\n");
 

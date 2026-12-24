@@ -105,7 +105,7 @@ agreed setup is a **GitHub mirror** used only for CDN distribution:
    git push github master v0.1.0
    ```
 4. The bundle is now at:
-   - `https://cdn.jsdelivr.net/gh/NicolasBohorquez/trophywiki@v0.1.1/dist/trophy-wiki.iife.js`
+   - `https://cdn.jsdelivr.net/gh/NicolasBohorquez/trophywiki@v0.1.2/dist/trophy-wiki.iife.js`
 
    Always pin to a tag (not `@master`/`@latest`) so a future push can't silently change
    what's live on the wiki. To ship an update: bump the version, tag, push, then update the
@@ -116,7 +116,7 @@ agreed setup is a **GitHub mirror** used only for CDN distribution:
 1. **Enable Tweeki.** As the wiki owner, go to `Special:ManageWiki` → *Skins* and enable
    Tweeki (confirmed available on Miraheze's skin list). Set it as default if desired.
 2. **Paste `wiki-kit/Common.js.snippet`** into page `MediaWiki:Common.js` (already points at
-   `NicolasBohorquez/trophywiki@v0.1.1` — bump the tag after each new release). This is the
+   `NicolasBohorquez/trophywiki@v0.1.2` — bump the tag after each new release). This is the
    only page you need: with Shadow DOM, widgets carry their own CSS, so
    `MediaWiki:Common.css` isn't required. `wiki-kit/Common.css.snippet` still exists as an
    optional no-JS fallback (hides the raw JSON blocks if a visitor's JS never runs) — paste

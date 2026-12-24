@@ -59,7 +59,7 @@ preview.html             static smoke test: the *built* bundle next to real Boot
 
 | data-component          | JSON shape |
 |--------------------------|------------|
-| `leaderboard-rankings`   | `[{ rank, name, points, change?, avatarUrl? }, ...]` |
+| `leaderboard-rankings`   | `[{ rank, name, points, change?, avatarUrl?, wins?, ties?, losses?, lastPlayedAt? }, ...]` — rank supports up to 4 digits; the G/E/P/rate/last-played columns only appear if at least one row sets `wins` |
 | `leaderboard-podium`     | same shape, top 3 are used |
 | `points-badge`           | `{ name, total }` |
 | `points-chart`           | `[{ date, total, change? }, ...]` |

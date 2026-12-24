@@ -22,6 +22,13 @@ interface LeaderboardRankingItem {
   avatarUrl?: string | null
   rankChange?: number
   displayed?: boolean
+  /** Win/tie/loss record. When any row provides these, the stats + win-rate
+   * + last-played columns are shown for the whole table. */
+  wins?: number
+  ties?: number
+  losses?: number
+  /** ISO date (YYYY-MM-DD) of the most recent match. */
+  lastPlayedAt?: string | null
 }
 
 interface LeaderboardRankingsProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -49,6 +56,30 @@ function formatLeaderboardValue(value: number) {
   if (value >= 1000) return `${(value / 1000).toFixed(1)}k`
   return value.toLocaleString()
 }
+
+function formatWinRate(wins: number, ties: number, losses: number) {
+  const played = wins + ties + losses
+  if (played === 0) return "—"
+  return `${Math.round((wins / played) * 100)}%`
+}
+
+function formatLastPlayed(iso: string | null | undefined) {
+  if (!iso) return "—"
+  const date = new Date(`${iso}T00:00:00Z`)
+  if (Number.isNaN(date.getTime())) return "—"
+  return date.toLocaleDateString("es", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+    timeZone: "UTC",
+  })
+}
+
+// Shared between the header and every row so columns always line up.
+// Falls back to a simpler 3-column layout when no row carries W/T/L stats.
+const GRID_WITH_STATS =
+  "grid grid-cols-[4rem_minmax(0,1fr)_2.5rem_2.5rem_2.5rem_3.5rem_4.5rem_5rem]"
+const GRID_COMPACT = "grid grid-cols-[4rem_minmax(0,1fr)_5rem]"
 
 const LeaderboardRankings = React.forwardRef<
   HTMLDivElement,
@@ -87,6 +118,9 @@ const LeaderboardRankings = React.forwardRef<
       ? rankings.slice((currentPage - 1) * pageSize, currentPage * pageSize)
       : rankings
 
+    const hasStats = rankings.some((r) => typeof r.wins === "number")
+    const gridClass = hasStats ? GRID_WITH_STATS : GRID_COMPACT
+
     const rows = React.useMemo<LeaderboardRow[]>(() => {
       const nextRows: LeaderboardRow[] = []
       let hiddenRunCount = 0
@@ -119,6 +153,34 @@ const LeaderboardRankings = React.forwardRef<
         className={cn("bg-card w-full rounded-xl border", className)}
         {...props}
       >
+        {hasStats ? (
+          <div
+            className={cn(
+              gridClass,
+              "text-muted-foreground items-center gap-2 border-b px-4 py-2 text-xs font-medium"
+            )}
+          >
+            <span />
+            <span />
+            <span className="text-right" title="Ganados">
+              G
+            </span>
+            <span className="text-right" title="Empatados">
+              E
+            </span>
+            <span className="text-right" title="Perdidos">
+              P
+            </span>
+            <span className="text-right" title="Porcentaje de victorias">
+              Rate
+            </span>
+            <span className="text-right" title="Última fecha jugada">
+              Última
+            </span>
+            <span className="text-right">Puntos</span>
+          </div>
+        ) : null}
+
         <div
           role="list"
           aria-label="Leaderboard rankings"
@@ -144,6 +206,9 @@ const LeaderboardRankings = React.forwardRef<
             const showCrown = ranking.rank <= 3
             const crownColor = crownColorMap[ranking.rank as 1 | 2 | 3]
             const isCurrentUser = currentUserId === ranking.userId
+            const wins = ranking.wins ?? 0
+            const ties = ranking.ties ?? 0
+            const losses = ranking.losses ?? 0
 
             return (
               <div
@@ -162,51 +227,74 @@ const LeaderboardRankings = React.forwardRef<
                     : undefined
                 }
                 className={cn(
-                  "flex items-center gap-2 px-4 py-2",
+                  gridClass,
+                  "items-center gap-2 px-4 py-2",
                   isCurrentUser &&
                     "border-primary bg-muted rounded-md border-2",
                   onUserClick &&
                     "hover:bg-muted/40 cursor-pointer transition-colors"
                 )}
               >
-                <div className="flex w-12 items-center gap-1">
-                  <span className="w-4 text-sm font-semibold tabular-nums">
+                <div className="flex items-center gap-1">
+                  <span className="text-sm font-semibold tabular-nums">
                     {ranking.rank}
                   </span>
                   {showCrown ? (
                     <Crown
-                      className={cn("h-5 w-5", crownColor)}
+                      className={cn("h-5 w-5 shrink-0", crownColor)}
                       aria-hidden="true"
                     />
                   ) : null}
                 </div>
 
-                {ranking.avatarUrl ? (
-                  <img
-                    src={ranking.avatarUrl}
-                    alt={`${displayName} avatar`}
-                    className="h-10 w-10 rounded-full object-cover"
-                  />
-                ) : (
-                  <div className="bg-muted text-muted-foreground flex h-10 w-10 items-center justify-center rounded-full text-sm font-medium">
-                    {(ranking.userName ?? ranking.userId)
-                      .charAt(0)
-                      .toUpperCase()}
-                  </div>
-                )}
+                <div className="flex min-w-0 items-center gap-2">
+                  {ranking.avatarUrl ? (
+                    <img
+                      src={ranking.avatarUrl}
+                      alt={`${displayName} avatar`}
+                      className="h-10 w-10 shrink-0 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="bg-muted text-muted-foreground flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-medium">
+                      {(ranking.userName ?? ranking.userId)
+                        .charAt(0)
+                        .toUpperCase()}
+                    </div>
+                  )}
 
-                <div className="min-w-0 flex-1">
-                  <p className="text-foreground truncate font-medium">
-                    {displayName}
-                  </p>
-                  {ranking.byline ? (
-                    <p className="text-muted-foreground truncate text-sm">
-                      {ranking.byline}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-foreground truncate font-medium">
+                      {displayName}
                     </p>
-                  ) : null}
+                    {ranking.byline ? (
+                      <p className="text-muted-foreground truncate text-sm">
+                        {ranking.byline}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2 text-right">
+                {hasStats ? (
+                  <>
+                    <span className="text-right text-sm tabular-nums">
+                      {wins}
+                    </span>
+                    <span className="text-right text-sm tabular-nums">
+                      {ties}
+                    </span>
+                    <span className="text-right text-sm tabular-nums">
+                      {losses}
+                    </span>
+                    <span className="text-muted-foreground text-right text-sm tabular-nums">
+                      {formatWinRate(wins, ties, losses)}
+                    </span>
+                    <span className="text-muted-foreground text-right text-sm tabular-nums">
+                      {formatLastPlayed(ranking.lastPlayedAt)}
+                    </span>
+                  </>
+                ) : null}
+
+                <div className="flex items-center justify-end gap-2 text-right">
                   {typeof ranking.rankChange === "number" &&
                   ranking.rankChange !== 0 ? (
                     <p

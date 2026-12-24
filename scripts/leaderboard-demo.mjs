@@ -56,6 +56,10 @@ const rankings = ranked.map((p, i) => {
     name: p.participantId,
     points: p.eloRating,
     change,
+    wins: p.wins,
+    ties: p.ties,
+    losses: p.losses,
+    lastPlayedAt: h.length > 0 ? toIso(h[h.length - 1].date) : undefined,
   };
 });
 

@@ -1,11 +1,56 @@
 /** Example data for the dev preview (App.tsx) — mirrors the JSON wiki authors would write. */
 
 export const rankingsExample = [
-  { rank: 1, name: "Ana Gómez", points: 1420, change: 1 },
-  { rank: 2, name: "Luis Pérez", points: 1310, change: -1 },
-  { rank: 3, name: "Marta Ruiz", points: 1255, change: 0 },
-  { rank: 4, name: "Jon Etxe", points: 1180, change: 2 },
-  { rank: 5, name: "Carla Soto", points: 1090, change: -1 },
+  {
+    rank: 1,
+    name: "Ana Gómez",
+    points: 1420,
+    change: 1,
+    wins: 14,
+    ties: 0,
+    losses: 21,
+    lastPlayedAt: "2026-12-15",
+  },
+  {
+    rank: 2,
+    name: "Luis Pérez",
+    points: 1310,
+    change: -1,
+    wins: 21,
+    ties: 1,
+    losses: 15,
+    lastPlayedAt: "2026-12-20",
+  },
+  {
+    rank: 3,
+    name: "Marta Ruiz",
+    points: 1255,
+    change: 0,
+    wins: 16,
+    ties: 0,
+    losses: 8,
+    lastPlayedAt: "2026-11-30",
+  },
+  {
+    rank: 4,
+    name: "Jon Etxe",
+    points: 1180,
+    change: 2,
+    wins: 12,
+    ties: 2,
+    losses: 5,
+    lastPlayedAt: "2026-12-10",
+  },
+  {
+    rank: 1000,
+    name: "Carla Soto",
+    points: 1090,
+    change: -1,
+    wins: 13,
+    ties: 2,
+    losses: 7,
+    lastPlayedAt: "2026-10-02",
+  },
 ]
 
 export const pointsBadgeExample = { name: "Ana Gómez", total: 1420 }

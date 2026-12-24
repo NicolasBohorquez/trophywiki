@@ -192,6 +192,29 @@ that also includes one `trophy-widget` block, as a demo of writing both the rank
 **Never commit real bot passwords** — pass them as environment variables only, as shown
 above (not in a tracked `.env` file).
 
+## Generating a league status page
+
+Two scripts in two sibling repos, chained together:
+
+1. **`../../psi_abm/scripts/simulate_league.py`** (standalone, no Mesa/OpenSkill) generates
+   synthetic participants, pairs them up, assigns divisions by category, splits each
+   division into groups of 4-6 pairs, and simulates round-robin + a knockout bracket per
+   division using the project's realistic outcome model. See that repo's README for flags.
+   ```sh
+   cd ../../psi_abm
+   uv run python scripts/simulate_league.py --n-participants 72 --out runs/league/league.json
+   ```
+2. **`scripts/league-status-page.mjs`** reads that JSON and generates the actual page: one
+   `leaderboard-rankings` widget per group (with the G/E/P/Rate/Última columns from real
+   W/T/L records), a plain-wikitext knockout bracket per division, and a `milestone-badge`
+   for each division's champion. This script **is** the league status page template — its
+   structure is fixed, the content comes from whichever `league.json` you point it at.
+   ```sh
+   node scripts/league-status-page.mjs ../../psi_abm/runs/league/league.json
+   ```
+   Outputs `scripts/output/league-status.wikitext` (ready to paste or push via
+   `wiki-bot-test.mjs`'s pattern) and `preview-league.html` for a local visual check.
+
 ## Known limitations
 
 - Bundle size is ~315KB gzipped (React + ReactDOM + Radix + Base UI + Recharts + 9

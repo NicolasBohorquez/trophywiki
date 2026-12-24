@@ -20,6 +20,7 @@ dist-ssr
 # Generated demo artifacts from scripts/leaderboard-demo.mjs — derived from a
 # sibling repo's data, regenerate instead of committing a stale copy.
 /preview-leaderboard.html
+/preview-league.html
 /scripts/output/
 
 # Editor directories and files

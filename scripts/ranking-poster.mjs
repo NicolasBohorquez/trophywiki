@@ -11,9 +11,9 @@
  * reference images), so it works offline and isn't flaky to automate.
  *
  * Usage:
- *   node scripts/ranking-poster.mjs [path/to/league.json]
+ *   node scripts/ranking-poster.mjs [path/to/league.json] [wikiBaseUrl] [rootTitle]
  * Requires a `chromium`/`chromium-browser`/`google-chrome` binary on PATH.
- * Outputs: scripts/output/posters/categoria-<N>.png
+ * Outputs: scripts/output/posters/categoria-<slug>.png
  */
 
 import { execFileSync } from "node:child_process";
@@ -29,10 +29,11 @@ const inputPath =
   process.argv[2] ??
   path.resolve(REPO_ROOT, "../../psi_abm/runs/league/league.json");
 
-// The page the QR code points to (one category anchor per poster). Override
-// with the real URL once the league page has a final title.
-const WIKI_PAGE_URL =
-  process.argv[3] ?? "https://padel.miraheze.org/wiki/Test_league_1";
+// The QR code points at each category's own subpage (see
+// league-status-page.mjs's two-level page tree: root page + one subpage per
+// category per season). Override the base URL or root title if either changes.
+const WIKI_BASE_URL = process.argv[3] ?? "https://padel.miraheze.org/wiki";
+const ROOT_TITLE = process.argv[4] ?? "Test league 1";
 
 const league = JSON.parse(fs.readFileSync(inputPath, "utf8"));
 
@@ -63,8 +64,8 @@ function cutoffDate(standings) {
 }
 
 function divisionUrl(division) {
-  const anchor = encodeURIComponent(division.name.replace(/ /g, "_"));
-  return `${WIKI_PAGE_URL}#${anchor}`;
+  const title = `${ROOT_TITLE}/${league.leagueName}/${division.name}`.replace(/ /g, "_");
+  return `${WIKI_BASE_URL}/${title}#Ranking`;
 }
 
 /** Same combined-table logic as league-status-page.mjs (kept independent —

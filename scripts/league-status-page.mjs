@@ -1,22 +1,36 @@
 #!/usr/bin/env node
 /**
- * Template generator for a league status wiki page. Reads the JSON that
+ * Template generator for the league's wiki pages. Reads the JSON that
  * ../psi_abm/scripts/simulate_league.py produces (participants -> pairs ->
  * divisions -> groups, round-robin standings + a knockout bracket per
- * division) and turns it into one wikitext page: a leaderboard-rankings
- * widget per group, plus a plain-wikitext knockout bracket and a
- * milestone-badge for each division's champion.
+ * division) and turns it into a two-level page tree:
  *
- * This *is* the "league status page template" — the structure is fixed,
- * the content comes from whatever league.json you point it at, so a new
- * simulation run (or real results, once there are any) just means
- * re-running this script, not re-designing the page.
+ *   Root page (e.g. "Test league 1")
+ *     == Organización ==        league-wide format/rules, written once
+ *     == 2027-I ==               one section per season
+ *       === Sexta ===            just the pair count + a link ↓
+ *       === Quinta ===
+ *       ...
+ *   Root page/2027-I/Sexta       (one subpage per category per season)
+ *     === Organización ===       category-specific detail (group sizes, ...)
+ *     === Ranking ===            poster image + combined standings widget
+ *     === Fase de grupos ===     one leaderboard-rankings widget per group
+ *     === Fase eliminatoria ===  RoundN bracket or plain-list fallback
+ *
+ * This *is* the page template — the structure is fixed, the content comes
+ * from whatever league.json you point it at, so a new simulation run (or
+ * real results, once there are any) just means re-running this script, not
+ * re-designing the pages.
  *
  * Usage:
- *   node scripts/league-status-page.mjs [path/to/league.json]
- * Outputs:
- *   scripts/output/league-status.wikitext   (ready to paste or push)
- *   preview-league.html                      (local visual check)
+ *   node scripts/league-status-page.mjs [path/to/league.json] [rootTitle]
+ * Outputs (scripts/output/pages/):
+ *   manifest.json        [{ title, file }, ...] — root page first, then one
+ *                         entry per category subpage; scripts/publish-*.mjs
+ *                         reads this to know what to push where.
+ *   index.wikitext        the root page
+ *   <slug>.wikitext        one per category subpage
+ *   preview-league.html    local visual check (repo root)
  */
 
 import fs from "node:fs";
@@ -29,6 +43,11 @@ const REPO_ROOT = path.resolve(__dirname, "..");
 const inputPath =
   process.argv[2] ??
   path.resolve(REPO_ROOT, "../../psi_abm/runs/league/league.json");
+
+// The wiki page this all lives under. Subpages are enabled on this wiki's
+// main namespace, so each category gets a real subpage (breadcrumb + clean
+// URLs) rather than an anchor on one giant page.
+const ROOT_TITLE = process.argv[3] ?? "Test league 1";
 
 const league = JSON.parse(fs.readFileSync(inputPath, "utf8"));
 
@@ -181,6 +200,20 @@ function organizationText(division) {
   );
 }
 
+/** Once-per-root-page explanation of the league's overall format, since
+ * every category now has its own page and shouldn't repeat this. */
+function leagueOrganizationText() {
+  return (
+    `La liga se organiza por categorías (nivel y género); cada una se gestiona en su propia página. ` +
+    `Dentro de cada categoría se juega por grupos todos contra todos (''round robin''): cada partido ` +
+    `ganado otorga 2 puntos y cada empate 1 punto. Las parejas empatadas en puntos comparten posición ` +
+    `en la tabla (como la función ''RANK()'' de SQL); el orden de desempate visual usa la diferencia de ` +
+    `juegos. Los mejores de cada grupo avanzan a una fase eliminatoria (cuyo tamaño exacto depende del ` +
+    `número de parejas de la categoría) que define a su campeón — el formato de grupos y la fase ` +
+    `eliminatoria de cada categoría se detallan en su propia página.`
+  );
+}
+
 /**
  * Merges every group's standings into one division-wide table. Groups can
  * differ in size (4 vs 6 pairs -> 3 vs 5 matches each), so raw win count
@@ -201,7 +234,21 @@ function combinedStandings(division) {
   return rows.map((row, i) => ({ ...row, rank: i + 1 }));
 }
 
-const divisionSections = league.divisions.map((division) => {
+function seasonPath() {
+  return `${ROOT_TITLE}/${league.leagueName}`;
+}
+
+function subpageTitle(division) {
+  return `${seasonPath()}/${division.name}`;
+}
+
+function nPairsIn(division) {
+  return division.groups.reduce((sum, g) => sum + g.standings.length, 0);
+}
+
+/** One category's standalone subpage: the four Organización/Ranking/Fase de
+ * grupos/Fase eliminatoria sections that used to all live on one giant page. */
+function categoryPageWikitext(division) {
   const groupBlocks = division.groups
     .map((group) => {
       const id = slug(division.name, group.name);
@@ -231,7 +278,7 @@ const divisionSections = league.divisions.map((division) => {
       })
     : "";
 
-  return `== ${division.name} ==
+  return `''Categoría de la [[${ROOT_TITLE}|Liga Padelogos ${league.leagueName}]].''
 
 === Organización ===
 ${organizationText(division)}
@@ -249,21 +296,48 @@ ${groupBlocks}
 ${bracketWikitext(division, division.knockout)}
 
 ${champion ? `🏆 '''Campeón de ${division.name}:''' ${champion}\n\n${championMilestone}` : ""}`;
-});
+}
 
-const wikitext = `🎾 '''Liga Padelogos ${league.leagueName}''' — ¡que empiecen los partidos! Estado generado
+/** The root page: Organización once, then one season section per league
+ * edition with a subsection per category (pair count + link to its page). */
+function rootPageWikitext() {
+  const categorySections = league.divisions
+    .map(
+      (division) =>
+        `=== ${division.name} ===\n${nPairsIn(division)} parejas. [[${subpageTitle(division)}|Ver resultados →]]`
+    )
+    .join("\n\n");
+
+  return `🎾 '''Liga Padelogos''' — ranking y resultados de nuestras ligas de pádel. Estado generado
 automáticamente desde una simulación (''scripts/simulate_league.py'' en psi_abm +
-''scripts/league-status-page.mjs'' en trophywiki). ${league.nParticipants} participantes,
-${league.nPairs} parejas, ${league.divisions.length} categorías. Datos desde ${league.startDate}.
+''scripts/league-status-page.mjs'' en trophywiki).
 
-${divisionSections.join("\n\n")}
+== Organización ==
+${leagueOrganizationText()}
+
+== ${league.leagueName} ==
+${league.nParticipants} participantes, ${league.nPairs} parejas, ${league.divisions.length} categorías. Datos desde ${league.startDate}.
+
+${categorySections}
 `;
+}
 
-const outDir = path.resolve(REPO_ROOT, "scripts/output");
+const outDir = path.resolve(REPO_ROOT, "scripts/output/pages");
 fs.mkdirSync(outDir, { recursive: true });
-fs.writeFileSync(path.join(outDir, "league-status.wikitext"), wikitext);
+
+fs.writeFileSync(path.join(outDir, "index.wikitext"), rootPageWikitext());
+
+const manifest = [{ title: ROOT_TITLE, file: "index.wikitext" }];
+for (const division of league.divisions) {
+  const file = `${slug(division.name)}.wikitext`;
+  fs.writeFileSync(path.join(outDir, file), categoryPageWikitext(division));
+  manifest.push({ title: subpageTitle(division), file });
+}
+fs.writeFileSync(path.join(outDir, "manifest.json"), JSON.stringify(manifest, null, 2));
 
 // --- Local HTML preview (same mock-Bootstrap shell as preview.html) -----
+// Not a faithful page-tree render (that needs the real wiki) — just enough
+// to eyeball the widgets and bracket for one combined page.
 const previewSections = league.divisions
   .map((division) => {
     const groupBlocks = division.groups
@@ -278,7 +352,7 @@ const previewSections = league.divisions
       .join("\n");
     const champion = division.knockout.champion;
 
-    return `<h2>${division.name}</h2>
+    return `<h2>${division.name} <small>(${subpageTitle(division)})</small></h2>
 <h3>Organización</h3>
 <p>${organizationText(division)}</p>
 <h3>Ranking</h3>
@@ -310,6 +384,10 @@ const html = `<!doctype html>
       </div>
     </nav>
     <div class="container">
+      <h1>${ROOT_TITLE}</h1>
+      <h2>Organización</h2>
+      <p>${leagueOrganizationText()}</p>
+      <h2>${league.leagueName}</h2>
       ${previewSections}
     </div>
     <script src="./dist/trophy-wiki.iife.js"></script>
@@ -323,5 +401,5 @@ const html = `<!doctype html>
 fs.writeFileSync(path.resolve(REPO_ROOT, "preview-league.html"), html);
 
 console.log(`${league.divisions.length} divisions, ${league.nPairs} pairs`);
-console.log("Wrote scripts/output/league-status.wikitext");
+console.log(`Wrote scripts/output/pages/ (root "${ROOT_TITLE}" + ${league.divisions.length} subpages)`);
 console.log("Wrote preview-league.html");

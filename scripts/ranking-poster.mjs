@@ -20,6 +20,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import QRCode from "qrcode";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -28,7 +29,32 @@ const inputPath =
   process.argv[2] ??
   path.resolve(REPO_ROOT, "../../psi_abm/runs/league/league.json");
 
+// The page the QR code points to (one category anchor per poster). Override
+// with the real URL once the league page has a final title.
+const WIKI_PAGE_URL =
+  process.argv[3] ?? "https://padel.miraheze.org/wiki/Test_league_1";
+
 const league = JSON.parse(fs.readFileSync(inputPath, "utf8"));
+
+/** Most recent match date across the division's standings — the "fecha de
+ * corte" (as-of date) shown on the poster, since the ranking only reflects
+ * matches played up to that point. */
+function cutoffDate(standings) {
+  const dates = standings.map((s) => s.lastPlayedAt).filter(Boolean).sort();
+  const latest = dates.at(-1);
+  if (!latest) return "—";
+  return new Date(`${latest}T00:00:00Z`).toLocaleDateString("es", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function divisionUrl(division) {
+  const anchor = encodeURIComponent(division.name.replace(/ /g, "_"));
+  return `${WIKI_PAGE_URL}#${anchor}`;
+}
 
 /** Same combined-table logic as league-status-page.mjs (kept independent —
  * these two generator scripts don't share a module, by design). */
@@ -65,7 +91,11 @@ function findChromium() {
 // of guessing and risking a cropped screenshot.
 const HEADER_HEIGHT = 330;
 const ROW_HEIGHT = 92;
-const FOOTER_HEIGHT = 90;
+const QR_SIZE = 180;
+// Estimate only, used to size the headless window before the -trim crop —
+// the footer's own CSS height is auto now (brand line + date line + QR
+// code stack to varying heights), unlike the other fixed-height blocks.
+const FOOTER_HEIGHT_ESTIMATE = QR_SIZE + 160;
 const BODY_PADDING_TOP = 64;
 const BODY_PADDING_BOTTOM = 48;
 const TABLE_BORDER = 4;
@@ -77,7 +107,13 @@ function rankBadgeColor(rank) {
   return "#2f6b4f"; // default green pill
 }
 
-function posterHtml(division, standings) {
+async function posterHtml(division, standings) {
+  const qrDataUrl = await QRCode.toDataURL(divisionUrl(division), {
+    margin: 1,
+    width: QR_SIZE,
+    color: { dark: "#0c2318", light: "#f4f1eaff" },
+  });
+
   const rows = standings
     .map((row, i) => {
       const bg = i % 2 === 0 ? "rgba(255,255,255,0.04)" : "transparent";
@@ -208,14 +244,34 @@ function posterHtml(division, standings) {
     color: #e9c46a;
   }
   .footer {
-    height: ${FOOTER_HEIGHT}px;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 16px;
+    padding-top: 36px;
+  }
+  .footerBrand {
     font-size: 26px;
     letter-spacing: 0.3em;
     color: rgba(244,241,234,0.6);
     font-weight: 900;
+  }
+  .footerDate {
+    font-size: 24px;
+    letter-spacing: 0.05em;
+    color: rgba(244,241,234,0.8);
+    font-weight: 700;
+    font-family: Arial, sans-serif;
+    text-transform: uppercase;
+  }
+  .qr {
+    width: ${QR_SIZE}px;
+    height: ${QR_SIZE}px;
+    border-radius: 12px;
+    background: #f4f1ea;
+    padding: 10px;
+    display: block;
   }
 </style>
 </head>
@@ -230,7 +286,11 @@ function posterHtml(division, standings) {
     <div class="head"><span>POS.</span><span>PAREJA</span><span style="text-align:right">PUNTOS</span></div>
     ${rows}
   </div>
-  <p class="footer">PADELOGOS · LIGA ${new Date(league.startDate).getFullYear()}</p>
+  <div class="footer">
+    <p class="footerBrand">PADELOGOS · LIGA ${new Date(league.startDate).getFullYear()}</p>
+    <p class="footerDate">Datos al ${cutoffDate(standings)}</p>
+    <img class="qr" src="${qrDataUrl}" alt="QR hacia la página de la liga" />
+  </div>
 </body>
 </html>`;
 }
@@ -241,7 +301,7 @@ fs.mkdirSync(outDir, { recursive: true });
 
 for (const division of league.divisions) {
   const standings = combinedStandings(division);
-  const html = posterHtml(division, standings);
+  const html = await posterHtml(division, standings);
   const htmlPath = path.join(outDir, `categoria-${division.category}.html`);
   const pngPath = path.join(outDir, `categoria-${division.category}.png`);
   fs.writeFileSync(htmlPath, html);
@@ -257,7 +317,7 @@ for (const division of league.divisions) {
     HEADER_HEIGHT +
     TABLE_BORDER +
     ROW_HEIGHT * (standings.length + 1) + // +1 for the table header row
-    FOOTER_HEIGHT +
+    FOOTER_HEIGHT_ESTIMATE +
     BODY_PADDING_BOTTOM +
     200; // safety margin in case fonts render taller than estimated
 

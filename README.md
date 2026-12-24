@@ -89,16 +89,17 @@ npm run build:widget   # -> dist/trophy-wiki.iife.js + dist/trophy-wiki.css
 This repo's `origin` is a self-hosted GitLab instance, which jsDelivr can't serve from. The
 agreed setup is a **GitHub mirror** used only for CDN distribution:
 
-1. Create a GitHub repo (e.g. `github.com/<github-user>/trophywiki`).
-2. `git remote add github git@github.com:<github-user>/trophywiki.git`
+1. Create a GitHub repo: `github.com/NicolasBohorquez/trophywiki` (must be public — jsDelivr
+   can't read private repos).
+2. `git remote add github git@github.com:NicolasBohorquez/trophywiki.git`
 3. After building and committing `dist/`, tag the release and push both to GitHub:
    ```sh
    git tag v0.1.0
    git push github master v0.1.0
    ```
 4. The bundle is now at:
-   - `https://cdn.jsdelivr.net/gh/<github-user>/trophywiki@v0.1.0/dist/trophy-wiki.iife.js`
-   - `https://cdn.jsdelivr.net/gh/<github-user>/trophywiki@v0.1.0/dist/trophy-wiki.css`
+   - `https://cdn.jsdelivr.net/gh/NicolasBohorquez/trophywiki@v0.1.0/dist/trophy-wiki.iife.js`
+   - `https://cdn.jsdelivr.net/gh/NicolasBohorquez/trophywiki@v0.1.0/dist/trophy-wiki.css`
 
    Always pin to a tag (not `@master`/`@latest`) so a future push can't silently change
    what's live on the wiki. To ship an update: bump the version, tag, push, then update the
@@ -108,8 +109,8 @@ agreed setup is a **GitHub mirror** used only for CDN distribution:
 
 1. **Enable Tweeki.** As the wiki owner, go to `Special:ManageWiki` → *Skins* and enable
    Tweeki (confirmed available on Miraheze's skin list). Set it as default if desired.
-2. **Paste the snippets**, replacing `<github-user>/<repo>` and `<tag>` with your real
-   values:
+2. **Paste the snippets** (already point at `NicolasBohorquez/trophywiki@v0.1.0` — bump the
+   tag after each new release):
    - `wiki-kit/Common.css.snippet` → page `MediaWiki:Common.css`
    - `wiki-kit/Common.js.snippet` → page `MediaWiki:Common.js`
 3. *(Optional)* Install `wiki-kit/Module-TrophyLeaderboard.lua` as

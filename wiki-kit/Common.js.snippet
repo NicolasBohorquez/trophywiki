@@ -1,7 +1,7 @@
 // Paste this into MediaWiki:Common.js on the wiki.
-// Replace <github-user>/<repo> and <tag> with your values (see README.md).
+// Bump the @tag here each time a new version is published (see README.md).
 ( function () {
-	var SCRIPT_URL = 'https://cdn.jsdelivr.net/gh/<github-user>/<repo>@<tag>/dist/trophy-wiki.iife.js';
+	var SCRIPT_URL = 'https://cdn.jsdelivr.net/gh/NicolasBohorquez/trophywiki@v0.1.0/dist/trophy-wiki.iife.js';
 
 	mw.loader.using( [] ).then( function () {
 		return $.getScript( SCRIPT_URL );

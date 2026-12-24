@@ -48,7 +48,7 @@ const crownColorMap = {
 const pageSizeOptions = [10, 25, 50, 100] as const
 
 type LeaderboardRow =
-  | { type: "ranking"; ranking: LeaderboardRankingItem }
+  | { type: "ranking"; ranking: LeaderboardRankingItem; displayRank: number }
   | { type: "ellipsis"; key: string }
 
 function formatLeaderboardValue(value: number) {
@@ -61,6 +61,21 @@ function formatWinRate(wins: number, ties: number, losses: number) {
   const played = wins + ties + losses
   if (played === 0) return "—"
   return `${Math.round((wins / played) * 100)}%`
+}
+
+/** Standard competition ranking (SQL `RANK() OVER (ORDER BY value DESC)`):
+ * a row's rank is 1 + how many rows have a strictly greater `value`, so
+ * rows tied on `value` always share a rank and the next distinct value
+ * resumes at its position (1, 1, 3, 4 — not 1, 1, 2, 3). Computed from the
+ * `value` distribution alone, independent of how `rankings` happens to be
+ * ordered (display order may use extra tiebreakers `value` doesn't know
+ * about, e.g. games difference — those still sort tied rows sensibly,
+ * they just don't affect the shared rank number). */
+function computeStandardRanks(rankings: LeaderboardRankingItem[]): number[] {
+  return rankings.map(
+    (item) =>
+      rankings.filter((other) => other.value > item.value).length + 1
+  )
 }
 
 function formatLastPlayed(iso: string | null | undefined) {
@@ -114,12 +129,18 @@ const LeaderboardRankings = React.forwardRef<
       }
     }, [currentPage, totalPages])
 
+    const pageOffset = showPagination ? (currentPage - 1) * pageSize : 0
     const pagedRankings = showPagination
-      ? rankings.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+      ? rankings.slice(pageOffset, pageOffset + pageSize)
       : rankings
 
     const hasStats = rankings.some((r) => typeof r.wins === "number")
     const gridClass = hasStats ? GRID_WITH_STATS : GRID_COMPACT
+
+    const standardRanks = React.useMemo(
+      () => computeStandardRanks(rankings),
+      [rankings]
+    )
 
     const rows = React.useMemo<LeaderboardRow[]>(() => {
       const nextRows: LeaderboardRow[] = []
@@ -137,7 +158,11 @@ const LeaderboardRankings = React.forwardRef<
           hiddenRunCount = 0
         }
 
-        nextRows.push({ type: "ranking", ranking })
+        nextRows.push({
+          type: "ranking",
+          ranking,
+          displayRank: standardRanks[pageOffset + index],
+        })
       })
 
       if (hiddenRunCount > 0) {
@@ -145,7 +170,7 @@ const LeaderboardRankings = React.forwardRef<
       }
 
       return nextRows
-    }, [pagedRankings])
+    }, [pagedRankings, standardRanks, pageOffset])
 
     return (
       <div
@@ -201,10 +226,11 @@ const LeaderboardRankings = React.forwardRef<
             }
 
             const ranking = row.ranking
+            const displayRank = row.displayRank
             const displayName =
               ranking.userName || `User ${ranking.userId.slice(0, 6)}`
-            const showCrown = ranking.rank <= 3
-            const crownColor = crownColorMap[ranking.rank as 1 | 2 | 3]
+            const showCrown = displayRank <= 3
+            const crownColor = crownColorMap[displayRank as 1 | 2 | 3]
             const isCurrentUser = currentUserId === ranking.userId
             const wins = ranking.wins ?? 0
             const ties = ranking.ties ?? 0
@@ -237,7 +263,7 @@ const LeaderboardRankings = React.forwardRef<
               >
                 <div className="flex items-center gap-1">
                   <span className="text-sm font-semibold tabular-nums">
-                    {ranking.rank}
+                    {displayRank}
                   </span>
                   {showCrown ? (
                     <Crown

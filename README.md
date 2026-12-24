@@ -138,6 +138,51 @@ npm run build:widget  # the real deployable artifact
 exactly as `<script src>`/`<link>` tags, the same way the wiki will, next to real Bootstrap
 5 CSS from a CDN. Open it directly in a browser after running `npm run build:widget`.
 
+## Automating page writes (test script)
+
+`scripts/wiki-bot-test.mjs` is a minimal, dependency-free proof that writing wiki pages
+programmatically works end to end, via a **Bot Password** and the MediaWiki action API. It's
+a one-off test, not a real pipeline — once the data source for automated ranking pages is
+decided, that pipeline should live in its own project (per the plan agreed for this repo).
+
+### 1. Create a Bot Password
+
+1. Log into padel.miraheze.org, go to `Special:BotPasswords`.
+2. Pick a bot name (e.g. `trophywiki-bot`) and grant at least:
+   - *Edit existing pages* and *Create, edit, and move pages*
+   - *High-volume editing* (optional, lifts rate limits for bulk writes later)
+3. Submit — MediaWiki shows the generated password **once**. Save it; the login for the API
+   is `YourUsername@trophywiki-bot` + that generated password (not your normal account
+   password).
+
+### 2. Important: this wiki restricts read access
+
+padel.miraheze.org currently denies both the action API and REST API to anonymous requests
+(`readapidenied` / `rest-read-denied`) — the wiki's `*` group has read access turned off (see
+the Main Page's own permission notice). A Bot Password only changes *authentication*, not
+*authorization*: the bot still edits as your account, under your account's group
+permissions. If your account is already in a group that can read+edit (e.g. you're the wiki
+owner), the script below works as-is. If not, add the bot's owning account to a group with
+those rights first (`Special:ManageWiki` → *Permissions*, or `Special:UserRights`).
+
+### 3. Run it
+
+```sh
+MW_API_URL="https://padel.miraheze.org/w/api.php" \
+MW_BOT_USERNAME="YourUsername@trophywiki-bot" \
+MW_BOT_PASSWORD="<the generated bot password>" \
+node scripts/wiki-bot-test.mjs
+```
+
+It logs in, then creates/edits `User:<YourUsername>/TrophyWikiBotTest` — a sandbox subpage
+under your own user page, so it never touches real content — with a short wikitext page
+that also includes one `trophy-widget` block, as a demo of writing both the ranking data
+*and* the widget markup in the same automated edit. Override the target page with
+`MW_TEST_PAGE_TITLE` if you want to test elsewhere.
+
+**Never commit real bot passwords** — pass them as environment variables only, as shown
+above (not in a tracked `.env` file).
+
 ## Known limitations
 
 - Bundle size is ~230KB gzipped JS + ~86KB gzipped CSS (React + ReactDOM + Radix + Base UI +

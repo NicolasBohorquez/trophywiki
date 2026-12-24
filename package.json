@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "build:widget": "tsc -b && vite build --config vite.config.lib.ts",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "bot:test": "node scripts/wiki-bot-test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

@@ -107,6 +107,11 @@ function championMilestoneId(division) {
   return slug("champion", division.category);
 }
 
+/** Matches the filename scripts/ranking-poster.mjs's uploads use. */
+function posterFileName(division) {
+  return `Ranking-Categoria-${division.category}.png`;
+}
+
 /** Short prose explaining the category's format, modeled after Wikipedia's
  * World Cup articles' "Organización" sections: group count/size, scoring,
  * how advancement to the knockout stage works, and the tiebreak rule. */
@@ -186,6 +191,8 @@ const divisionSections = league.divisions.map((division) => {
 ${organizationText(division)}
 
 === Ranking ===
+[[Archivo:${posterFileName(division)}|thumb|center|320px|Ranking general de ${division.name}, listo para compartir]]
+
 ${widgetBlock("leaderboard-rankings", slug(division.category, "overall"), combinedStandings(division))}
 
 === Fase de grupos ===
@@ -229,6 +236,7 @@ const previewSections = league.divisions
 <h3>Organización</h3>
 <p>${organizationText(division)}</p>
 <h3>Ranking</h3>
+<img src="./scripts/output/posters/categoria-${division.category}.png" alt="Ranking ${division.name}" style="max-width:320px;display:block;margin:0 auto 1rem" />
 ${widgetBlock("leaderboard-rankings", slug(division.category, "overall-preview"), combinedStandings(division))}
 <h3>Fase de grupos</h3>
 ${groupBlocks}

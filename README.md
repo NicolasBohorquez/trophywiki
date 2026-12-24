@@ -224,6 +224,23 @@ Two scripts in two sibling repos, chained together:
    Outputs `scripts/output/league-status.wikitext` (ready to paste or push via
    `wiki-bot-test.mjs`'s pattern) and `preview-league.html` for a local visual check.
 
+### Shareable ranking posters (one PNG per category)
+
+`scripts/ranking-poster.mjs` renders the same combined-division standings as a branded,
+shareable image (Padelogos' own green/gold palette, not an external brand) — plain HTML/CSS
+screenshotted via headless Chromium, no network fetch at render time, so it's safe to
+automate. Requires `chromium`/`google-chrome` and ImageMagick's `convert` on `PATH`.
+
+```sh
+node scripts/ranking-poster.mjs ../../psi_abm/runs/league/league.json
+```
+
+Outputs `scripts/output/posters/categoria-<N>.png`. Upload each to the wiki (filename
+`Ranking-Categoria-<N>.png` — `league-status-page.mjs`'s generated wikitext already
+references that name in each division's "Ranking" section via `[[Archivo:...]]`) using the
+same bot-login pattern as `wiki-bot-test.mjs`, substituting a multipart `action=upload` for
+`action=edit`.
+
 ## Known limitations
 
 - Bundle size is ~315KB gzipped (React + ReactDOM + Radix + Base UI + Recharts + 9

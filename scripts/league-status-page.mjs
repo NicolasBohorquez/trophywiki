@@ -104,12 +104,12 @@ function bracketWikitext(division, knockout) {
 }
 
 function championMilestoneId(division) {
-  return slug("champion", division.category);
+  return slug("champion", division.name);
 }
 
 /** Matches the filename scripts/ranking-poster.mjs's uploads use. */
 function posterFileName(division) {
-  return `Ranking-Categoria-${division.category}.png`;
+  return `Ranking-${slug(division.name)}.png`;
 }
 
 /** Short prose explaining the category's format, modeled after Wikipedia's
@@ -158,8 +158,8 @@ function combinedStandings(division) {
 const divisionSections = league.divisions.map((division) => {
   const groupBlocks = division.groups
     .map((group) => {
-      const id = slug(division.category, group.name);
-      const positionId = slug(division.category, group.name, "pos");
+      const id = slug(division.name, group.name);
+      const positionId = slug(division.name, group.name, "pos");
       const positionBlock = group.positionSeries
         ? `\n\n${widgetBlock("group-position-chart", positionId, group.positionSeries)}`
         : "";
@@ -193,7 +193,7 @@ ${organizationText(division)}
 === Ranking ===
 [[Archivo:${posterFileName(division)}|thumb|center|320px|Ranking general de ${division.name}, listo para compartir]]
 
-${widgetBlock("leaderboard-rankings", slug(division.category, "overall"), combinedStandings(division))}
+${widgetBlock("leaderboard-rankings", slug(division.name, "overall"), combinedStandings(division))}
 
 === Fase de grupos ===
 
@@ -205,10 +205,10 @@ ${bracketWikitext(division, division.knockout)}
 ${champion ? `🏆 '''Campeón de ${division.name}:''' ${champion}\n\n${championMilestone}` : ""}`;
 });
 
-const wikitext = `Estado de la Liga Padelogos, generado automáticamente desde una simulación
-(''scripts/simulate_league.py'' en psi_abm + ''scripts/league-status-page.mjs''
-en trophywiki). ${league.nParticipants} participantes, ${league.nPairs} parejas,
-${league.divisions.length} categorías. Datos desde ${league.startDate}.
+const wikitext = `🎾 '''Liga Padelogos ${league.leagueName}''' — ¡que empiecen los partidos! Estado generado
+automáticamente desde una simulación (''scripts/simulate_league.py'' en psi_abm +
+''scripts/league-status-page.mjs'' en trophywiki). ${league.nParticipants} participantes,
+${league.nPairs} parejas, ${league.divisions.length} categorías. Datos desde ${league.startDate}.
 
 ${divisionSections.join("\n\n")}
 `;
@@ -222,8 +222,8 @@ const previewSections = league.divisions
   .map((division) => {
     const groupBlocks = division.groups
       .map((group) => {
-        const id = slug(division.category, group.name, "preview");
-        const positionId = slug(division.category, group.name, "pos-preview");
+        const id = slug(division.name, group.name, "preview");
+        const positionId = slug(division.name, group.name, "pos-preview");
         const positionBlock = group.positionSeries
           ? `\n${widgetBlock("group-position-chart", positionId, group.positionSeries)}`
           : "";
@@ -236,8 +236,8 @@ const previewSections = league.divisions
 <h3>Organización</h3>
 <p>${organizationText(division)}</p>
 <h3>Ranking</h3>
-<img src="./scripts/output/posters/categoria-${division.category}.png" alt="Ranking ${division.name}" style="max-width:320px;display:block;margin:0 auto 1rem" />
-${widgetBlock("leaderboard-rankings", slug(division.category, "overall-preview"), combinedStandings(division))}
+<img src="./scripts/output/posters/categoria-${slug(division.name)}.png" alt="Ranking ${division.name}" style="max-width:320px;display:block;margin:0 auto 1rem" />
+${widgetBlock("leaderboard-rankings", slug(division.name, "overall-preview"), combinedStandings(division))}
 <h3>Fase de grupos</h3>
 ${groupBlocks}
 <h3>Fase eliminatoria</h3>
@@ -260,7 +260,7 @@ const html = `<!doctype html>
   <body>
     <nav class="navbar navbar-expand bg-body-tertiary border-bottom mb-4">
       <div class="container">
-        <span class="navbar-brand">Liga Padelogos (Tweeki mock)</span>
+        <span class="navbar-brand">🎾 Liga Padelogos ${league.leagueName} (Tweeki mock)</span>
       </div>
     </nav>
     <div class="container">

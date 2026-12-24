@@ -36,6 +36,17 @@ const WIKI_PAGE_URL =
 
 const league = JSON.parse(fs.readFileSync(inputPath, "utf8"));
 
+/** Matches league-status-page.mjs's slug() output for category names, so
+ * the two scripts agree on a filename for the same category independently. */
+function categorySlug(name) {
+  return name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
 /** Most recent match date across the division's standings — the "fecha de
  * corte" (as-of date) shown on the poster, since the ranking only reflects
  * matches played up to that point. */
@@ -99,6 +110,20 @@ const FOOTER_HEIGHT_ESTIMATE = QR_SIZE + 160;
 const BODY_PADDING_TOP = 64;
 const BODY_PADDING_BOTTOM = 48;
 const TABLE_BORDER = 4;
+
+// A bit of fun per category, instead of a flat "RANKING GENERAL" every
+// time — varies by gender (division.gender: "M" | "F" | "X"), not by the
+// specific category name, so it still makes sense for a future category
+// this list hasn't seen yet.
+const VIBE_BY_GENDER = {
+  M: { emoji: "🔥", tagline: "¡A DARLE DURO!" },
+  F: { emoji: "👑", tagline: "¡LAS REINAS DE LA CANCHA!" },
+  X: { emoji: "💥", tagline: "¡MIXTO EXPLOSIVO!" },
+};
+
+function categoryVibe(division) {
+  return VIBE_BY_GENDER[division.gender] ?? { emoji: "🎾", tagline: "RANKING GENERAL" };
+}
 
 function rankBadgeColor(rank) {
   if (rank === 1) return "#e9c46a"; // gold
@@ -277,9 +302,9 @@ async function posterHtml(division, standings) {
 </head>
 <body>
   <div class="header">
-    <p class="eyebrow">RANKING GENERAL</p>
+    <p class="eyebrow">${categoryVibe(division).emoji} ${categoryVibe(division).tagline} ${categoryVibe(division).emoji}</p>
     <h1>PADELOGOS</h1>
-    <h2>${division.name.toUpperCase()}</h2>
+    <h2>${categoryVibe(division).emoji} ${division.name.toUpperCase()} ${categoryVibe(division).emoji}</h2>
     <div class="rule"></div>
   </div>
   <div class="table">
@@ -287,7 +312,7 @@ async function posterHtml(division, standings) {
     ${rows}
   </div>
   <div class="footer">
-    <p class="footerBrand">PADELOGOS · LIGA ${new Date(league.startDate).getFullYear()}</p>
+    <p class="footerBrand">PADELOGOS · LIGA ${league.leagueName}</p>
     <p class="footerDate">Datos al ${cutoffDate(standings)}</p>
     <img class="qr" src="${qrDataUrl}" alt="QR hacia la página de la liga" />
   </div>
@@ -302,8 +327,9 @@ fs.mkdirSync(outDir, { recursive: true });
 for (const division of league.divisions) {
   const standings = combinedStandings(division);
   const html = await posterHtml(division, standings);
-  const htmlPath = path.join(outDir, `categoria-${division.category}.html`);
-  const pngPath = path.join(outDir, `categoria-${division.category}.png`);
+  const slug = categorySlug(division.name);
+  const htmlPath = path.join(outDir, `categoria-${slug}.html`);
+  const pngPath = path.join(outDir, `categoria-${slug}.png`);
   fs.writeFileSync(htmlPath, html);
 
   // A headless screenshot only captures the viewport (--window-size), not

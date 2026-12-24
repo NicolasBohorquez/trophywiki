@@ -116,7 +116,7 @@ const TABLE_BORDER = 4;
 // specific category name, so it still makes sense for a future category
 // this list hasn't seen yet.
 const VIBE_BY_GENDER = {
-  M: { emoji: "🔥", tagline: "¡A DARLE DURO!" },
+  M: { emoji: "🔥", tagline: "PADEL PALS" },
   F: { emoji: "👑", tagline: "¡LAS REINAS DE LA CANCHA!" },
   X: { emoji: "💥", tagline: "¡MIXTO EXPLOSIVO!" },
 };

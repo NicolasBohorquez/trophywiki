@@ -46,19 +46,61 @@ function widgetBlock(component, id, data) {
   return `<div class="trophy-widget" data-component="${component}" data-source="${id}"></div>\n<pre class="trophy-data" id="${id}" style="display: none">\n${JSON.stringify(data)}\n</pre>`;
 }
 
-function bracketWikitext(division, knockout) {
-  if (knockout.rounds.length === 0) {
-    return `Solo hay un grupo en esta categoría, así que su ganador es directamente el campeón — no hace falta fase eliminatoria.`;
-  }
+// Spanish round names, Wikipedia-style, nearest-first (final last).
+const ROUND_NAMES = ["Final", "Semifinales", "Cuartos de final", "Octavos de final"];
+
+function roundLabel(numRounds, roundIndex) {
+  const fromEnd = numRounds - 1 - roundIndex;
+  return ROUND_NAMES[fromEnd] ?? `Ronda ${roundIndex + 1}`;
+}
+
+/**
+ * True bracket tree via [[Módulo:RoundN]] (imported from es.wikipedia.org —
+ * same module that renders the knockout-stage diagrams on e.g. the World
+ * Cup articles). Only handles a clean power-of-two bracket: RoundN assigns
+ * matches to fixed tree positions by their order in the match list, and a
+ * bye (an odd entrant count advancing a pair without a match) would shift
+ * every later match into the wrong slot — rather than get that placement
+ * wrong, byes fall back to the plain list below.
+ */
+function roundNBracket(division, knockout) {
+  const numRounds = knockout.rounds.length;
+  const roundParams = knockout.rounds
+    .map((_, i) => `|RD${i + 1}=${roundLabel(numRounds, i)}`)
+    .join("\n");
+  const matches = knockout.rounds
+    .flatMap((round) =>
+      round.map(
+        (m) => `|${m.date ?? ""}|${m.a}|${m.scoreA}|${m.b}|${m.scoreB}`
+      )
+    )
+    .join("\n");
+
+  return `{{#invoke:RoundN|main|columns=${numRounds}|bold_winner=high|widescore=yes
+${roundParams}
+${matches}
+}}`;
+}
+
+function bracketWikitextFallback(knockout) {
   const lines = [];
   knockout.rounds.forEach((round, i) => {
-    const isFinal = i === knockout.rounds.length - 1;
-    lines.push(`'''${isFinal ? "Final" : `Ronda ${i + 1}`}'''`);
+    lines.push(`'''${roundLabel(knockout.rounds.length, i)}'''`);
     for (const m of round) {
       lines.push(`* ${m.a} ${m.scoreA} — ${m.scoreB} ${m.b} → ganador: '''${m.winner}'''`);
     }
   });
   return lines.join("\n");
+}
+
+function bracketWikitext(division, knockout) {
+  if (knockout.rounds.length === 0) {
+    return `Solo hay un grupo en esta categoría, así que su ganador es directamente el campeón — no hace falta fase eliminatoria.`;
+  }
+  if (knockout.hasBye) {
+    return bracketWikitextFallback(knockout);
+  }
+  return roundNBracket(division, knockout);
 }
 
 function championMilestoneId(division) {

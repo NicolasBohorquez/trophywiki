@@ -1,0 +1,10 @@
+/* Paste this into MediaWiki:Common.css on the wiki.
+ * Replace <github-user>/<repo> and <tag> with your values (see README.md). */
+
+@import url("https://cdn.jsdelivr.net/gh/<github-user>/<repo>@<tag>/dist/trophy-wiki.css");
+
+/* Hides the raw JSON data blocks editors write in wikitext — the widget
+ * script reads their text content, they're never meant to be visible. */
+pre.trophy-data {
+  display: none;
+}

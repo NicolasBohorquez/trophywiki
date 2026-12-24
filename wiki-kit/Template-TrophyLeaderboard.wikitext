@@ -1,0 +1,20 @@
+<noinclude>
+Install this page as [[Template:TrophyLeaderboard]] (and Module-TrophyLeaderboard.lua as
+[[Module:TrophyLeaderboard]]) if you'd rather fill in a template than hand-write the JSON
+data block. Optional — plain wikitext data blocks (see README.md) work without this.
+
+Usage:
+<pre>
+{{TrophyLeaderboard
+| id = padel-2026
+| component = leaderboard-rankings
+| name1 = Ana Gómez   | points1 = 1420 | change1 = 1
+| name2 = Luis Pérez  | points2 = 1310 | change2 = -1
+| name3 = Marta Ruiz  | points3 = 1255
+}}
+</pre>
+
+<code>component</code> can be <code>leaderboard-rankings</code> (default) or
+<code>leaderboard-podium</code>. <code>id</code> must be unique per page if you use the
+template more than once on the same page.
+</noinclude><includeonly>{{#invoke:TrophyLeaderboard|main}}</includeonly>

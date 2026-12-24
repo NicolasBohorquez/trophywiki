@@ -1,0 +1,13 @@
+/*
+ * Intentionally NOT `@import "tailwindcss";` (that pulls in preflight.css,
+ * which resets `*`, `html`, `body` globally). Importing theme+utilities only,
+ * and scoping all base styles under .trophy-root in trophy-theme.css, keeps
+ * this bundle from affecting the surrounding Tweeki/Bootstrap wiki page.
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@import "./trophy-theme.css";

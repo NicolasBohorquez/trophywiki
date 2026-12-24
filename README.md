@@ -1,0 +1,149 @@
+# trophywiki
+
+Renders real [Trophy UI Kit](https://ui.trophy.so) components (leaderboard, points,
+streaks, milestones) inside wiki pages running the
+[Tweeki](https://www.mediawiki.org/wiki/Skin:Tweeki) skin (Bootstrap 5) on
+[padel.miraheze.org](https://padel.miraheze.org), fed by plain JSON blocks that editors
+write directly in wikitext — no Trophy account, no backend, no server-side code.
+
+## How it works
+
+- The components are real React 18 + shadcn/ui code (MIT-licensed, pulled from Trophy's
+  shadcn registry), built into one self-contained bundle: `dist/trophy-wiki.iife.js` +
+  `dist/trophy-wiki.css`. No code-splitting, no external runtime dependencies — a single
+  `<script>`/`<link>` tag loads everything.
+- Every Tailwind/shadcn token, reset and base style is scoped under a `.trophy-root` class
+  (see `src/trophy-theme.css`). The bundle **never** touches `*`, `html`, `body` or any
+  Bootstrap/Tweeki class — it only affects the exact elements it mounts into. See
+  `src/mount.tsx` for the mounting logic and `preview.html` for a side-by-side sanity check
+  against real Bootstrap 5 markup.
+- Wiki editors write two adjacent HTML elements directly in wikitext (MediaWiki's sanitizer
+  allows plain `div`/`pre` with `class`/`id`/`style`, so JSON travels as **plain text
+  content**, never inside a `<script>` tag):
+
+  ```html
+  <div class="trophy-widget" data-component="leaderboard-rankings" data-source="rank1"></div>
+  <pre class="trophy-data" id="rank1" style="display:none">
+  [{"rank":1,"name":"Ana Gómez","points":1420},{"rank":2,"name":"Luis Pérez","points":1310}]
+  </pre>
+  ```
+
+  A small script (loaded via `MediaWiki:Common.js`) scans the rendered page for
+  `.trophy-widget` elements, reads the sibling JSON block, and mounts the matching React
+  component into it.
+
+## Repo layout
+
+```
+src/
+  components/ui/*.tsx   Trophy UI components (shadcn "open code" style — edit freely)
+  trophy-theme.css       Tokens + scoped reset (.trophy-root only)
+  adapters/*.ts          wikitext JSON -> component props, one file per component category
+  registry.tsx            data-component name -> { adapter, Component }
+  mount.tsx               DOM scan + React root mounting (idempotent, safe to call repeatedly)
+  lib-entry.ts            production bundle entry point (exposes window.TrophyWiki.init)
+  App.tsx / examples.ts   dev-only preview (npm run dev), exercises the same mount pipeline
+dist/                    built widget bundle — committed, this is what the wiki loads
+wiki-kit/                copy-paste snippets + an optional Template/Module for editors
+preview.html             static smoke test: the *built* bundle next to real Bootstrap 5
+```
+
+## Supported components (v1)
+
+| data-component          | JSON shape |
+|--------------------------|------------|
+| `leaderboard-rankings`   | `[{ rank, name, points, change?, avatarUrl? }, ...]` |
+| `leaderboard-podium`     | same shape, top 3 are used |
+| `points-badge`           | `{ name, total }` |
+| `points-chart`           | `[{ date, total, change? }, ...]` |
+| `streak-badge`           | `{ length, frequency: "daily"\|"weekly"\|"monthly" }` |
+| `streak-card`            | `{ currentStreak, longestStreak, total, periods: [{ start, end, usedFreeze? }, ...] }` |
+| `milestone-badge`        | `{ id, name, trigger?, progress?, achievedAt }` |
+| `milestone-grid`         | `[{ id, name, trigger?, progress?, achievedAt }, ...]` |
+
+See `src/adapters/*.ts` for the exact mapping and defaults for missing fields.
+
+### Adding more Trophy components later
+
+Trophy ships more components than v1 uses (e.g. `leaderboard-card`, `streak-calendar`
+standalone, `points-awards`, `points-boost`, `points-levels-list`, `points-levels-timeline`,
+`milestone-card`, `milestone-list`, `milestone-unlocked`). To add one:
+
+1. `npx shadcn@latest add https://ui.trophy.so/<component-name>`
+   - If the install fails with `"The item at https://ui.shadcn.com/r/styles/.../<dep>.json
+     was not found"`, that component has a cross-registry dependency the shadcn CLI
+     mis-resolves. Fetch `https://ui.trophy.so/r/<component-name>.json` directly and write
+     its `files[].content` into `src/components/ui/` by hand (see git history for the exact
+     pattern used for `streak-card`/`milestone-grid`).
+2. Add a `to<Name>Props`-style function to the matching file in `src/adapters/`.
+3. Register it in `src/registry.tsx`.
+4. `npm run build:widget` and check it in `preview.html`.
+
+## Building and publishing the bundle
+
+```sh
+npm install
+npm run build:widget   # -> dist/trophy-wiki.iife.js + dist/trophy-wiki.css
+```
+
+This repo's `origin` is a self-hosted GitLab instance, which jsDelivr can't serve from. The
+agreed setup is a **GitHub mirror** used only for CDN distribution:
+
+1. Create a GitHub repo (e.g. `github.com/<github-user>/trophywiki`).
+2. `git remote add github git@github.com:<github-user>/trophywiki.git`
+3. After building and committing `dist/`, tag the release and push both to GitHub:
+   ```sh
+   git tag v0.1.0
+   git push github master v0.1.0
+   ```
+4. The bundle is now at:
+   - `https://cdn.jsdelivr.net/gh/<github-user>/trophywiki@v0.1.0/dist/trophy-wiki.iife.js`
+   - `https://cdn.jsdelivr.net/gh/<github-user>/trophywiki@v0.1.0/dist/trophy-wiki.css`
+
+   Always pin to a tag (not `@master`/`@latest`) so a future push can't silently change
+   what's live on the wiki. To ship an update: bump the version, tag, push, then update the
+   tag in the two Common.js/Common.css snippets below.
+
+## One-time wiki setup (padel.miraheze.org)
+
+1. **Enable Tweeki.** As the wiki owner, go to `Special:ManageWiki` → *Skins* and enable
+   Tweeki (confirmed available on Miraheze's skin list). Set it as default if desired.
+2. **Paste the snippets**, replacing `<github-user>/<repo>` and `<tag>` with your real
+   values:
+   - `wiki-kit/Common.css.snippet` → page `MediaWiki:Common.css`
+   - `wiki-kit/Common.js.snippet` → page `MediaWiki:Common.js`
+3. *(Optional)* Install `wiki-kit/Module-TrophyLeaderboard.lua` as
+   `Module:TrophyLeaderboard` and `wiki-kit/Template-TrophyLeaderboard.wikitext` as
+   `Template:TrophyLeaderboard`, so editors can fill in a template instead of hand-writing
+   JSON for leaderboards (Scribunto is enabled by default on Miraheze).
+4. Edit any page and add a widget block (see the table above for each component's JSON
+   shape, or `preview.html` for full working examples of all 8).
+
+### Verifying the wikitext survives MediaWiki's sanitizer
+
+Before relying on this for real content, make one throwaway edit with the exact snippet
+from the "How it works" section above and confirm it renders unchanged (view source / use
+`action=parse`). MediaWiki versions differ slightly in what attributes they allow through
+the sanitizer — if `data-*` attributes get stripped on your wiki version, that's a
+same-day fix (swap to reading `id`-derived attributes instead), but needs catching early.
+
+## Local development
+
+```sh
+npm run dev           # Vite dev server, live-reloads src/App.tsx (mock Tweeki page + all 8 widgets)
+npm run build:widget  # the real deployable artifact
+```
+
+`preview.html` is the closest thing to a production rehearsal: it loads the *built* files
+exactly as `<script src>`/`<link>` tags, the same way the wiki will, next to real Bootstrap
+5 CSS from a CDN. Open it directly in a browser after running `npm run build:widget`.
+
+## Known limitations
+
+- Bundle size is ~230KB gzipped JS + ~86KB gzipped CSS (React + ReactDOM + Radix + Base UI +
+  Recharts + 9 components, self-contained, no externals). Acceptable for a wiki add-on, but
+  could be trimmed later (externalize React via a CDN `<script>` + `rollupOptions.external`,
+  drop unused primitives) if load time becomes a concern.
+- No live sync with a real Trophy.so account — all data comes from what editors write in
+  wikitext. If real Trophy-hosted gamification data is wanted later, that's a separate,
+  larger integration (Trophy's actual API + a signing backend), not covered here.

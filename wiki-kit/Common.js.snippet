@@ -1,0 +1,13 @@
+// Paste this into MediaWiki:Common.js on the wiki.
+// Replace <github-user>/<repo> and <tag> with your values (see README.md).
+( function () {
+	var SCRIPT_URL = 'https://cdn.jsdelivr.net/gh/<github-user>/<repo>@<tag>/dist/trophy-wiki.iife.js';
+
+	mw.loader.using( [] ).then( function () {
+		return $.getScript( SCRIPT_URL );
+	} ).then( function () {
+		mw.hook( 'wikipage.content' ).add( function ( $content ) {
+			window.TrophyWiki.init( $content[ 0 ] );
+		} );
+	} );
+}() );

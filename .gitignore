@@ -11,9 +11,16 @@ node_modules
 dev-dist
 dist-ssr
 *.local
+.env
+.env.*
 
 # dist/ is intentionally committed: it's the built widget bundle served to
 # the wiki via jsDelivr (cdn.jsdelivr.net/gh/<user>/<repo>@<tag>/dist/...).
+
+# Generated demo artifacts from scripts/leaderboard-demo.mjs — derived from a
+# sibling repo's data, regenerate instead of committing a stale copy.
+/preview-leaderboard.html
+/scripts/output/
 
 # Editor directories and files
 .vscode/*

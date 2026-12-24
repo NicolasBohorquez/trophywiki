@@ -1,10 +1,10 @@
-/* Paste this into MediaWiki:Common.css on the wiki.
- * Bump the @tag here each time a new version is published (see README.md). */
+/* Optional. Each widget injects its own CSS into its Shadow DOM (see the
+ * repo's mount.tsx), so this page isn't required for the widgets to look
+ * right — it only adds a no-JS fallback: if a visitor's JavaScript never
+ * runs (disabled, blocked, script failed to load), this keeps the raw JSON
+ * data blocks hidden instead of showing as visible text on the page.
+ * Paste into MediaWiki:Common.css if you want that extra safety net. */
 
-@import url("https://cdn.jsdelivr.net/gh/NicolasBohorquez/trophywiki@v0.1.0/dist/trophy-wiki.css");
-
-/* Hides the raw JSON data blocks editors write in wikitext — the widget
- * script reads their text content, they're never meant to be visible. */
 pre.trophy-data {
   display: none;
 }

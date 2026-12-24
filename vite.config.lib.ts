@@ -4,8 +4,12 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 
 // Builds the standalone widget bundle shipped to the wiki (via jsDelivr):
-// one self-contained IIFE + one CSS file, no code-splitting, no externals,
-// so a plain <script>/<link> tag in MediaWiki:Common.js/.css can load it.
+// one self-contained IIFE, no code-splitting, no externals, so a plain
+// <script> tag in MediaWiki:Common.js can load it. No CSS file is emitted —
+// each widget injects its own compiled CSS into its Shadow DOM (see
+// mount.tsx), so Bootstrap/Tweeki utility classes of the same name (e.g.
+// `.text-primary`, which Bootstrap ships with `!important`) can never win
+// over ours, and ours can never leak out either.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   publicDir: false,
@@ -29,14 +33,6 @@ export default defineConfig({
       name: "TrophyWikiLib",
       formats: ["iife"],
       fileName: () => "trophy-wiki.iife.js",
-    },
-    rollupOptions: {
-      output: {
-        assetFileNames: (assetInfo) =>
-          assetInfo.names?.some((n) => n.endsWith(".css"))
-            ? "trophy-wiki.css"
-            : "assets/[name]-[hash][extname]",
-      },
     },
   },
 })

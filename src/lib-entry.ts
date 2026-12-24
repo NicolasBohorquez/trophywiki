@@ -1,4 +1,3 @@
-import "./index.css"
 import { mount } from "@/mount"
 
 declare global {

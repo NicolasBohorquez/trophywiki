@@ -202,7 +202,6 @@ const html = `<!doctype html>
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
     />
-    <link rel="stylesheet" href="./dist/trophy-wiki.css" />
   </head>
   <body>
     <nav class="navbar navbar-expand bg-body-tertiary border-bottom mb-4">

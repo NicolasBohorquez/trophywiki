@@ -9,14 +9,21 @@ write directly in wikitext — no Trophy account, no backend, no server-side cod
 ## How it works
 
 - The components are real React 18 + shadcn/ui code (MIT-licensed, pulled from Trophy's
-  shadcn registry), built into one self-contained bundle: `dist/trophy-wiki.iife.js` +
-  `dist/trophy-wiki.css`. No code-splitting, no external runtime dependencies — a single
-  `<script>`/`<link>` tag loads everything.
-- Every Tailwind/shadcn token, reset and base style is scoped under a `.trophy-root` class
-  (see `src/trophy-theme.css`). The bundle **never** touches `*`, `html`, `body` or any
-  Bootstrap/Tweeki class — it only affects the exact elements it mounts into. See
-  `src/mount.tsx` for the mounting logic and `preview.html` for a side-by-side sanity check
-  against real Bootstrap 5 markup.
+  shadcn registry), built into one self-contained bundle: `dist/trophy-wiki.iife.js`. No
+  code-splitting, no external runtime dependencies, no separate CSS file — a single
+  `<script>` tag loads everything.
+- **Each widget renders inside its own Shadow DOM**, with its compiled Tailwind/shadcn CSS
+  injected directly into that shadow root (see `src/mount.tsx`). This isn't just class
+  scoping (an earlier version used a `.trophy-root` class instead, and shipped on
+  padel.miraheze.org before this was caught) — Bootstrap 5 and Tailwind independently use
+  several identical utility class names (`.text-primary`, `.border`, `.rounded`, `.shadow`,
+  `.p-*`/`.m-*` spacing, etc.), and Bootstrap's color utilities ship with `!important`,
+  which wins over a same-specificity Tailwind rule regardless of class scoping or source
+  order. Shadow DOM gives genuine two-way isolation instead: Tweeki/Bootstrap styles can
+  never leak into a widget, and a widget's styles can never leak out. Verified by loading
+  real Bootstrap 5 CSS next to a widget and confirming `.text-primary !important` no longer
+  wins (see git history around the `mount.tsx` Shadow DOM change for how this was found and
+  reproduced).
 - Wiki editors write two adjacent HTML elements directly in wikitext (MediaWiki's sanitizer
   allows plain `div`/`pre` with `class`/`id`/`style`, so JSON travels as **plain text
   content**, never inside a `<script>` tag):
@@ -83,7 +90,7 @@ standalone, `points-awards`, `points-boost`, `points-levels-list`, `points-level
 
 ```sh
 npm install
-npm run build:widget   # -> dist/trophy-wiki.iife.js + dist/trophy-wiki.css
+npm run build:widget   # -> dist/trophy-wiki.iife.js
 ```
 
 This repo's `origin` is a self-hosted GitLab instance, which jsDelivr can't serve from. The
@@ -98,21 +105,22 @@ agreed setup is a **GitHub mirror** used only for CDN distribution:
    git push github master v0.1.0
    ```
 4. The bundle is now at:
-   - `https://cdn.jsdelivr.net/gh/NicolasBohorquez/trophywiki@v0.1.0/dist/trophy-wiki.iife.js`
-   - `https://cdn.jsdelivr.net/gh/NicolasBohorquez/trophywiki@v0.1.0/dist/trophy-wiki.css`
+   - `https://cdn.jsdelivr.net/gh/NicolasBohorquez/trophywiki@v0.1.1/dist/trophy-wiki.iife.js`
 
    Always pin to a tag (not `@master`/`@latest`) so a future push can't silently change
    what's live on the wiki. To ship an update: bump the version, tag, push, then update the
-   tag in the two Common.js/Common.css snippets below.
+   tag in `wiki-kit/Common.js.snippet` below.
 
 ## One-time wiki setup (padel.miraheze.org)
 
 1. **Enable Tweeki.** As the wiki owner, go to `Special:ManageWiki` → *Skins* and enable
    Tweeki (confirmed available on Miraheze's skin list). Set it as default if desired.
-2. **Paste the snippets** (already point at `NicolasBohorquez/trophywiki@v0.1.0` — bump the
-   tag after each new release):
-   - `wiki-kit/Common.css.snippet` → page `MediaWiki:Common.css`
-   - `wiki-kit/Common.js.snippet` → page `MediaWiki:Common.js`
+2. **Paste `wiki-kit/Common.js.snippet`** into page `MediaWiki:Common.js` (already points at
+   `NicolasBohorquez/trophywiki@v0.1.1` — bump the tag after each new release). This is the
+   only page you need: with Shadow DOM, widgets carry their own CSS, so
+   `MediaWiki:Common.css` isn't required. `wiki-kit/Common.css.snippet` still exists as an
+   optional no-JS fallback (hides the raw JSON blocks if a visitor's JS never runs) — paste
+   it too if you want that extra safety net.
 3. *(Optional)* Install `wiki-kit/Module-TrophyLeaderboard.lua` as
    `Module:TrophyLeaderboard` and `wiki-kit/Template-TrophyLeaderboard.wikitext` as
    `Template:TrophyLeaderboard`, so editors can fill in a template instead of hand-writing
@@ -186,10 +194,11 @@ above (not in a tracked `.env` file).
 
 ## Known limitations
 
-- Bundle size is ~230KB gzipped JS + ~86KB gzipped CSS (React + ReactDOM + Radix + Base UI +
-  Recharts + 9 components, self-contained, no externals). Acceptable for a wiki add-on, but
-  could be trimmed later (externalize React via a CDN `<script>` + `rollupOptions.external`,
-  drop unused primitives) if load time becomes a concern.
+- Bundle size is ~315KB gzipped (React + ReactDOM + Radix + Base UI + Recharts + 9
+  components + the compiled CSS, all self-contained, no externals — the CSS is embedded as
+  a string and injected per widget's Shadow DOM, see "How it works"). Acceptable for a wiki
+  add-on, but could be trimmed later (externalize React via a CDN `<script>` +
+  `rollupOptions.external`, drop unused primitives) if load time becomes a concern.
 - No live sync with a real Trophy.so account — all data comes from what editors write in
   wikitext. If real Trophy-hosted gamification data is wanted later, that's a separate,
   larger integration (Trophy's actual API + a signing backend), not covered here.
